@@ -1,0 +1,67 @@
+{
+  "as_of": "2026-12-14T10:00:00+05:30",
+  "categories": [
+    {"category": "electrical", "priority": "high",   "sla_hours": 12, "needs_human": false},
+    {"category": "plumbing",   "priority": "medium", "sla_hours": 24, "needs_human": false},
+    {"category": "lift",       "priority": "high",   "sla_hours": 6,  "needs_human": false},
+    {"category": "cleaning",   "priority": "low",    "sla_hours": 48, "needs_human": false},
+    {"category": "security",   "priority": "high",   "sla_hours": 4,  "needs_human": false},
+    {"category": "safety",     "priority": "urgent", "sla_hours": 1,  "needs_human": true}
+  ],
+  "blocks": [
+    {"block": "A", "phase": 1, "areas": ["lift", "parking", "corridor", "terrace", "garden"]},
+    {"block": "B", "phase": 1, "areas": ["lift", "parking", "corridor", "gym"]},
+    {"block": "C", "phase": 2, "areas": ["lift", "parking", "corridor", "terrace", "play_area"]},
+    {"block": "D", "phase": 2, "areas": ["parking", "corridor", "garden"]}
+  ],
+  "residents": [
+    {"resident_id": "R001", "name": "Ravi",  "block": "A", "flat": "101"},
+    {"resident_id": "R002", "name": "Sita",  "block": "B", "flat": "204"},
+    {"resident_id": "R003", "name": "Kiran", "block": "C", "flat": "302"},
+    {"resident_id": "R004", "name": "Meena", "block": "D", "flat": "001"}
+  ],
+  "staff": [
+    {"staff_id": "S01", "name": "Ramesh",            "role": "Electrician",         "category": "electrical", "phases": [1]},
+    {"staff_id": "S02", "name": "Suresh",            "role": "Electrician",         "category": "electrical", "phases": [2]},
+    {"staff_id": "S03", "name": "Anil",              "role": "Plumber",             "category": "plumbing",   "phases": [1, 2]},
+    {"staff_id": "S04", "name": "LiftCare Services", "role": "Lift vendor",         "category": "lift",       "phases": [1, 2]},
+    {"staff_id": "S05", "name": "Lakshmi",           "role": "Housekeeping lead",   "category": "cleaning",   "phases": [1]},
+    {"staff_id": "S06", "name": "Padma",             "role": "Housekeeping lead",   "category": "cleaning",   "phases": [2]},
+    {"staff_id": "S07", "name": "Venkat",            "role": "Security supervisor", "category": "security",   "phases": [1, 2]},
+    {"staff_id": "S08", "name": "Kavya",             "role": "Facility manager",    "category": "safety",     "phases": [1, 2]}
+  ],
+  "complaints": [
+    {"complaint_id": "T-1001", "resident_id": "R001", "followers": ["R001"], "category": "plumbing", "block": "A", "place": "my_flat", "flat": "101",
+     "description": "Kitchen sink blocked", "status": "resolved", "priority": "medium", "assigned_to": "S03",
+     "created_at": "2026-12-10T09:00:00+05:30", "due_by": "2026-12-11T09:00:00+05:30", "resolved_at": "2026-12-12T18:00:00+05:30",
+     "reopen_count": 0, "callback_number": null, "feedback": null},
+    {"complaint_id": "T-1002", "resident_id": "R001", "followers": ["R001"], "category": "electrical", "block": "A", "place": "corridor", "flat": null,
+     "description": "Corridor lights on 3rd floor not working", "status": "open", "priority": "high", "assigned_to": "S01",
+     "created_at": "2026-12-13T20:00:00+05:30", "due_by": "2026-12-14T08:00:00+05:30", "resolved_at": null,
+     "reopen_count": 0, "callback_number": "9848012345", "feedback": null},
+    {"complaint_id": "T-1003", "resident_id": "R002", "followers": ["R002"], "category": "cleaning", "block": "B", "place": "gym", "flat": null,
+     "description": "Gym floor not cleaned", "status": "resolved", "priority": "low", "assigned_to": "S05",
+     "created_at": "2026-11-29T10:00:00+05:30", "due_by": "2026-12-01T10:00:00+05:30", "resolved_at": "2026-12-01T11:00:00+05:30",
+     "reopen_count": 0, "callback_number": null, "feedback": null},
+    {"complaint_id": "T-1004", "resident_id": "R002", "followers": ["R002"], "category": "lift", "block": "B", "place": "lift", "flat": null,
+     "description": "Lift door not closing properly", "status": "in_progress", "priority": "high", "assigned_to": "S04",
+     "created_at": "2026-12-14T07:30:00+05:30", "due_by": "2026-12-14T13:30:00+05:30", "resolved_at": null,
+     "reopen_count": 0, "callback_number": null, "feedback": null},
+    {"complaint_id": "T-1005", "resident_id": "R003", "followers": ["R003"], "category": "plumbing", "block": "C", "place": "my_flat", "flat": "302",
+     "description": "Bathroom pipe leaking", "status": "resolved", "priority": "medium", "assigned_to": "S03",
+     "created_at": "2026-12-05T10:00:00+05:30", "due_by": "2026-12-06T10:00:00+05:30", "resolved_at": "2026-12-13T16:00:00+05:30",
+     "reopen_count": 1, "callback_number": null, "feedback": null},
+    {"complaint_id": "T-1006", "resident_id": "R003", "followers": ["R003"], "category": "security", "block": "C", "place": "parking", "flat": null,
+     "description": "Parking gate left open at night", "status": "closed", "priority": "high", "assigned_to": "S07",
+     "created_at": "2026-12-08T22:00:00+05:30", "due_by": "2026-12-09T02:00:00+05:30", "resolved_at": "2026-12-09T01:00:00+05:30",
+     "reopen_count": 0, "callback_number": null, "feedback": {"rating": 4, "comment": "Fixed quickly"}},
+    {"complaint_id": "T-1007", "resident_id": "R004", "followers": ["R004"], "category": "electrical", "block": "D", "place": "garden", "flat": null,
+     "description": "Garden lights not working", "status": "resolved", "priority": "high", "assigned_to": "S02",
+     "created_at": "2026-12-09T19:00:00+05:30", "due_by": "2026-12-10T07:00:00+05:30", "resolved_at": "2026-12-11T12:00:00+05:30",
+     "reopen_count": 0, "callback_number": null, "feedback": null},
+    {"complaint_id": "T-1008", "resident_id": "R004", "followers": ["R004"], "category": "cleaning", "block": "D", "place": "my_flat", "flat": "001",
+     "description": "Garbage not collected from flat for 2 days", "status": "open", "priority": "low", "assigned_to": "S06",
+     "created_at": "2026-12-13T09:00:00+05:30", "due_by": "2026-12-15T09:00:00+05:30", "resolved_at": null,
+     "reopen_count": 0, "callback_number": null, "feedback": null}
+  ]
+}
