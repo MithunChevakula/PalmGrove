@@ -49,12 +49,14 @@ JSON Response (reply, tool_calls, needs_human, model, response_ms)
    ```bash
    cp .env.example .env
    ```
-   Example (Groq free tier):
+   Example (Google AI Studio free tier + optional Groq Whisper for `/voice`):
    ```env
-   LLM_BASE_URL=https://api.groq.com/openai/v1
-   LLM_MODEL=openai/gpt-oss-120b
-   LLM_API_KEY=your_key_here
+   LLM_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai
+   LLM_MODEL=gemini-3.5-flash-lite
+   LLM_API_KEY=your_gemini_key_here
+   STT_BASE_URL=https://api.groq.com/openai/v1
    STT_MODEL=whisper-large-v3-turbo
+   STT_API_KEY=your_groq_key_here
    ```
 
 3. **Run unit & API tests (no LLM key required):**
@@ -85,7 +87,7 @@ This repo includes both `render.yaml` and a `Dockerfile`.
    - **Runtime:** Python 3 (or Docker using `Dockerfile`)
    - **Build Command:** `pip install -r requirements.txt`
    - **Start Command:** `uvicorn app.main:app --host 0.0.0.0 --port $PORT`
-   - **Environment Variables:** `LLM_BASE_URL`, `LLM_MODEL`, `LLM_API_KEY` (and optional `STT_MODEL`)
+   - **Environment Variables:** `LLM_BASE_URL`, `LLM_MODEL`, `LLM_API_KEY` (and optional `STT_BASE_URL`, `STT_API_KEY`, `STT_MODEL` for `/voice`)
 4. On startup, the app automatically initializes SQLite and seeds `township.json` if empty. `POST /reset` resets all complaints, actions, and conversation memory back to `township.json`.
 
 ---
