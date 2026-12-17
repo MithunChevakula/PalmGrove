@@ -9,7 +9,9 @@ import pytest
 from app.db import Database
 from app.rules import (
     ComplaintService,
+    find_invalid_phone_attempt,
     mask_phone,
+    phone_matches_raw_text,
     redact_phone_numbers,
     validate_and_normalize_phone,
 )
@@ -204,7 +206,15 @@ def test_phone_validation_masking_and_redaction(service: ComplaintService) -> No
     assert validate_and_normalize_phone("+91-98480-22334") == "9848022334"
     assert validate_and_normalize_phone("09848022334") == "9848022334"
     assert validate_and_normalize_phone("5848022334") is None
+    assert validate_and_normalize_phone("7330.142728") is None
     assert validate_and_normalize_phone("12345") is None
+    assert phone_matches_raw_text("9848022334", "call me on 98480 22334.") is True
+    assert phone_matches_raw_text("7330142728", "contact me 7330.142728") is False
+    assert phone_matches_raw_text("9848022334", "call +1 98480 22334") is False
+    assert find_invalid_phone_attempt("contact me 7330.142728") == "7330.142728"
+    assert find_invalid_phone_attempt("my number is 12345") == "12345"
+    assert find_invalid_phone_attempt("call me on +91 98480-22334.") is None
+    assert find_invalid_phone_attempt("Garbage not collected for 2 days") is None
     assert mask_phone("9848022334") == "******2334"
 
     # Invalid phone must NOT register complaint

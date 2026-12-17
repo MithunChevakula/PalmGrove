@@ -38,6 +38,66 @@ def validate_and_normalize_phone(raw: str) -> Optional[str]:
     return None
 
 
+def phone_matches_raw_text(digits: str, raw_text: str) -> bool:
+    """Verify a 10-digit number appears in raw_text with only spaces/dashes/+91/0."""
+    if not digits or not raw_text:
+        return False
+    digit_pattern = r"[\s-]*".join(digits)
+    pattern = re.compile(
+        rf"(?<![\d.])(?:\+91[\s-]*|0[\s-]*)?({digit_pattern})(?!\d)(?!\.\d)"
+    )
+    for match in pattern.finditer(raw_text):
+        prefix = raw_text[: match.start()]
+        if re.search(r"\+\d+[\s-]*$", prefix):
+            continue
+        return True
+    return False
+
+
+def find_invalid_phone_attempt(raw_text: str) -> Optional[str]:
+    """Detect an invalid phone-like token in raw_text if the LLM omitted or altered it."""
+    if not raw_text:
+        return None
+
+    # Replace genuinely valid Indian mobile numbers first so "+91 98480-22334" isn't split.
+    def _strip_valid(match: re.Match[str]) -> str:
+        digits = re.sub(r"\D", "", match.group(1))
+        prefix = raw_text[: match.start()]
+        if (
+            len(digits) == 10
+            and digits[0] in "6789"
+            and not re.search(r"\+\d+[\s-]*$", prefix)
+            and not re.match(r"^\.\d", raw_text[match.end() :])
+        ):
+            return " VALID_PHONE "
+        return match.group(0)
+
+    scrubbed = _PHONE_CANDIDATE_RE.sub(_strip_valid, raw_text)
+
+    # Match numeric phone-like tokens (e.g. 7330.142728, +1-9848012345, 98480_22334)
+    # and short numeric tokens right after explicit contact words (e.g. "number is 12345").
+    candidates: list[str] = []
+    for m in re.finditer(r"(?<![A-Za-z0-9-])(?:\+?\d[\d.\-_/\s]{3,}\d)(?!\d)", scrubbed):
+        tok = m.group(0).strip()
+        digit_count = len(re.sub(r"\D", "", tok))
+        if digit_count >= 5:
+            candidates.append(tok)
+    for m in re.finditer(
+        r"\b(?:call|contact|phone|mobile|number|mob|reach)\b(?:\s+(?:me|on|at|is))*\s+([^\s,;!?]+)",
+        scrubbed,
+        re.IGNORECASE,
+    ):
+        tok = m.group(1).strip().rstrip(".,;")
+        if re.search(r"\d", tok) and not re.fullmatch(r"T-\d+", tok, re.IGNORECASE):
+            candidates.append(tok)
+
+    for tok in candidates:
+        norm = validate_and_normalize_phone(tok)
+        if norm is None or not phone_matches_raw_text(norm, raw_text):
+            return tok
+    return None
+
+
 def mask_phone(number: Optional[str]) -> Optional[str]:
     """Mask a phone number so only the last 4 digits are visible."""
     if not number:

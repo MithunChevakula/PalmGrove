@@ -12,7 +12,13 @@ import httpx
 
 from app.config import Settings
 from app.models import ChatResponse, ToolCallRecord
-from app.rules import ComplaintService, redact_phone_numbers
+from app.rules import (
+    ComplaintService,
+    find_invalid_phone_attempt,
+    phone_matches_raw_text,
+    redact_phone_numbers,
+    validate_and_normalize_phone,
+)
 
 
 class LLMUnavailableError(RuntimeError):
@@ -92,7 +98,10 @@ TOOL_SCHEMAS: list[dict[str, Any]] = [
                     },
                     "callback_number": {
                         "type": ["string", "null"],
-                        "description": "Optional phone number exactly as provided by the resident.",
+                        "description": (
+                            "Optional phone number copied character-for-character exactly as typed by the resident "
+                            "(do NOT fix, clean, or remove dots/special characters)."
+                        ),
                     },
                 },
                 "required": ["category", "description", "place"],
@@ -244,6 +253,8 @@ class ComplaintAgent:
         resident_id: str,
         tool_name: str,
         raw_arguments: Any,
+        user_context_text: str = "",
+        current_user_message: str = "",
     ) -> tuple[dict[str, Any], ToolCallRecord, bool]:
         """Safely parse arguments and invoke one of the five ComplaintService tools."""
         if isinstance(raw_arguments, str):
@@ -282,6 +293,24 @@ class ComplaintAgent:
 
         # Strip resident_id if a tricked model tries to inject it
         cleaned_args = {k: v for k, v in args.items() if k != "resident_id"}
+
+        # Guard against an LLM silently fixing invalid phone formatting (e.g. "7330.142728" -> "7330142728")
+        # or omitting an invalid phone token from register_complaint.
+        if tool_name == "register_complaint":
+            cb = cleaned_args.get("callback_number")
+            if cb is not None and str(cb).strip():
+                norm_cb = validate_and_normalize_phone(str(cb))
+                if (
+                    norm_cb is not None
+                    and user_context_text
+                    and not phone_matches_raw_text(norm_cb, user_context_text)
+                ):
+                    bad_tok = find_invalid_phone_attempt(user_context_text)
+                    cleaned_args["callback_number"] = bad_tok or "__invalid_format__"
+            elif current_user_message:
+                bad_tok = find_invalid_phone_attempt(current_user_message)
+                if bad_tok:
+                    cleaned_args["callback_number"] = bad_tok
 
         tool_map = {
             "list_my_complaints": self.service.list_my_complaints,
@@ -333,9 +362,13 @@ class ComplaintAgent:
         messages: list[dict[str, Any]] = [
             {"role": "system", "content": build_system_prompt(resident)}
         ]
-        for past in self.service.db.get_recent_messages(resident_id, limit=8):
+        recent_msgs = self.service.db.get_recent_messages(resident_id, limit=8)
+        for past in recent_msgs:
             messages.append(past)
         messages.append({"role": "user", "content": user_message})
+        user_context_text = "\n".join(
+            [m["content"] for m in recent_msgs if m["role"] == "user"] + [user_message]
+        )
 
         tool_records: list[ToolCallRecord] = []
         needs_human = False
@@ -380,7 +413,11 @@ class ComplaintAgent:
                 tool_name = str(fn_obj.get("name") or "")
                 raw_args = fn_obj.get("arguments")
                 tool_payload, record, triggered_human = self._dispatch_tool(
-                    resident_id, tool_name, raw_args
+                    resident_id,
+                    tool_name,
+                    raw_args,
+                    user_context_text=user_context_text,
+                    current_user_message=user_message,
                 )
                 tool_records.append(record)
                 if triggered_human:

@@ -401,3 +401,69 @@ def test_voice_uses_gemini_audio_when_base_url_is_google(
         captured["json"]["contents"][0]["parts"][1]["inline_data"]["mime_type"]
         == "audio/mp3"
     )
+
+
+def test_agent_rejects_llm_cleaned_invalid_phone_like_dot_number(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    app = create_app(make_settings(tmp_path))
+    container = app.state.container
+
+    step = {"n": 0}
+
+    def llm_cleans_dot(
+        messages: list[dict[str, Any]], include_tools: bool = True
+    ) -> dict[str, Any]:
+        step["n"] += 1
+        if step["n"] == 1:
+            return {
+                "choices": [
+                    {
+                        "message": {
+                            "role": "assistant",
+                            "content": "",
+                            "tool_calls": [
+                                {
+                                    "id": "call_dot",
+                                    "type": "function",
+                                    "function": {
+                                        "name": "register_complaint",
+                                        "arguments": json.dumps(
+                                            {
+                                                "category": "plumbing",
+                                                "description": "Bad smell from bathroom",
+                                                "place": "my_flat",
+                                                "callback_number": "7330142728",
+                                            }
+                                        ),
+                                    },
+                                }
+                            ],
+                        }
+                    }
+                ]
+            }
+        return {
+            "choices": [
+                {
+                    "message": {
+                        "role": "assistant",
+                        "content": "Please provide a valid 10-digit Indian mobile number.",
+                    }
+                }
+            ]
+        }
+
+    monkeypatch.setattr(container.agent, "_call_llm", llm_cleans_dot)
+    client = TestClient(app)
+
+    res = client.post(
+        "/chat",
+        headers={"X-Resident-Id": "R001"},
+        json={"message": "Bad smell coming from bathroom so please contact me 7330.142728"},
+    )
+    assert res.status_code == 200
+    body = res.json()
+    assert body["tool_calls"][0]["result"] == "refused"
+    assert "invalid callback number" in body["tool_calls"][0]["reason"].lower()
+    assert client.get("/complaints/T-1009", headers={"X-Resident-Id": "R001"}).status_code == 404
