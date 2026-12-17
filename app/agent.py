@@ -397,7 +397,7 @@ class ComplaintAgent:
         if not reply_text:
             reply_text = "I processed your request. Please check your complaint details above."
 
-        safe_reply = _clean_reply_text(redact_phone_numbers(reply_text))
+        safe_reply = redact_phone_numbers(_clean_reply_text(reply_text))
         safe_user_msg = redact_phone_numbers(user_message)
         self.service.db.append_messages(resident_id, safe_user_msg, safe_reply)
 
@@ -415,7 +415,8 @@ def _clean_reply_text(text: str) -> str:
     """Normalize LLM reply to a clean single-line string without newlines or Markdown."""
     lines = []
     for line in text.splitlines():
-        cleaned = re.sub(r"^\s*[-*•]\s+", "", line).replace("**", "").strip()
+        cleaned = re.sub(r"^\s*[-*•]\s+", "", line)
+        cleaned = re.sub(r"\*\*([^*]+)\*\*", r"\1", cleaned).strip()
         if cleaned:
             lines.append(cleaned)
     return re.sub(r"\s+", " ", " ".join(lines)).strip()
