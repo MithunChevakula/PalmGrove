@@ -178,6 +178,7 @@ def test_agent_loop_cap_error_handling_redaction_and_reset(
     body = res.json()
     assert "98480" not in body["reply"]
     assert "******2334" in body["reply"]
+    assert "\n" not in body["reply"]
     assert len(body["tool_calls"]) == 3
     assert body["tool_calls"][0]["result"] == "error"
     assert body["tool_calls"][1]["result"] == "error"
