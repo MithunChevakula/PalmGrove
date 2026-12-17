@@ -350,3 +350,53 @@ def test_conversation_memory_and_voice_endpoint(
         files={"audio": ("long.wav", make_wav(65.0), "audio/wav")},
     )
     assert v_long.status_code == 422
+
+
+def test_voice_uses_gemini_audio_when_base_url_is_google(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import httpx
+    from app.voice import transcribe_audio
+
+    settings = make_settings(
+        tmp_path,
+        llm_model="gemini-3.5-flash-lite",
+        stt_base_url="https://generativelanguage.googleapis.com/v1beta/openai",
+        stt_model="whisper-large-v3-turbo",
+    )
+
+    captured: dict[str, Any] = {}
+
+    class FakeResp:
+        status_code = 200
+
+        def json(self) -> dict[str, Any]:
+            return {
+                "candidates": [
+                    {"content": {"parts": [{"text": "Bathroom tap leaking"}]}}
+                ]
+            }
+
+    class FakeClient:
+        def __init__(self, *args: Any, **kwargs: Any) -> None:
+            pass
+
+        def __enter__(self) -> "FakeClient":
+            return self
+
+        def __exit__(self, *args: Any) -> None:
+            pass
+
+        def post(self, url: str, **kwargs: Any) -> FakeResp:
+            captured["url"] = url
+            captured["json"] = kwargs.get("json")
+            return FakeResp()
+
+    monkeypatch.setattr(httpx, "Client", FakeClient)
+    transcript = transcribe_audio(settings, b"RIFF0000WAVE", "clip.mp3", "")
+    assert transcript == "Bathroom tap leaking"
+    assert "gemini-3.5-flash-lite:generateContent" in captured["url"]
+    assert (
+        captured["json"]["contents"][0]["parts"][1]["inline_data"]["mime_type"]
+        == "audio/mp3"
+    )
